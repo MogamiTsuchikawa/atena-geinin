@@ -60,6 +60,10 @@ impl Store {
              CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
         ))
         .map_err(e)?;
+        if !conn.column_exists(None, "contacts", "joint_titles").map_err(e)? {
+            conn.execute("ALTER TABLE contacts ADD COLUMN joint_titles TEXT NOT NULL DEFAULT ''", [])
+                .map_err(e)?;
+        }
         Ok(Self { conn })
     }
 
@@ -138,6 +142,24 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adds_joint_titles_to_existing_address_book() {
+        let mut s = Store::init(Connection::open_in_memory().unwrap()).unwrap();
+        let mut c = Contact {
+            name: "見本 一郎".into(),
+            title: "先生".into(),
+            joint_name: "花子、次郎".into(),
+            ..Default::default()
+        };
+        c.id = s.save(&c).unwrap();
+        s.conn.execute("ALTER TABLE contacts DROP COLUMN joint_titles", []).unwrap();
+        s = Store::init(s.conn).unwrap();
+        assert_eq!(s.list().unwrap(), vec![c.clone()]);
+        c.joint_titles = "様、先生".into();
+        s.save(&c).unwrap();
+        assert_eq!(Store::init(s.conn).unwrap().list().unwrap(), vec![c]);
+    }
 
     #[test]
     fn crud_import_and_print_mark() {

@@ -1,9 +1,12 @@
-export interface Contact {
-  id: number;
-  furigana: string;
+export interface Addressee {
   name: string;
   title: string;
-  joint_name: string;
+}
+
+export interface Contact extends Addressee {
+  id: number;
+  furigana: string;
+  joints: Addressee[];
   home_zip: string;
   home_address1: string;
   home_address2: string;
@@ -27,7 +30,7 @@ export interface Contact {
 }
 
 export const emptyContact = (): Contact => ({
-  id: 0, furigana: "", name: "", title: "様", joint_name: "",
+  id: 0, furigana: "", name: "", title: "様", joints: [],
   home_zip: "", home_address1: "", home_address2: "", home_address3: "", home_tel: "", home_email: "",
   office_name: "", office_zip: "", office_address1: "", office_address2: "", office_address3: "",
   memo1: "", memo2: "", memo3: "", memo4: "", memo5: "",

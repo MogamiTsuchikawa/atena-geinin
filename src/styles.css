@@ -55,6 +55,9 @@ fieldset > label:not(.check), .row { display: grid; grid-template-columns: 116px
 .row { grid-template-columns: 116px auto auto 1fr; gap: 0 14px; }
 .row > span { margin-right: -14px; }
 fieldset span { color: #655f55; font-size: 12px; }
+.recipient-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 5.5em 26px; gap: 5px; align-items: center; }
+.recipient-row button { padding: 3px 0; font-size: 15px; }
+.add-joint { justify-self: start; margin: 0 0 4px 45px; }
 dl div { display: grid; grid-template-columns: 116px 1fr; }
 dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 dt { color: #655f55; }
