@@ -51,6 +51,16 @@ $env:ATENA_DB = Join-Path $env:TEMP "atena-geinin-$([guid]::NewGuid()).sqlite3"
 
 Windows 11 x64で、架空データによる住所録の追加・編集・削除・検索と再起動後のデータ保持、CSV入出力、縦書きのプレビュー、印刷ダイアログの表示を確認しました。インストーラーは生成のみで、インストールと実際のはがきへの印刷は未確認です。
 
+#### インストーラーなしの単体EXE
+
+上記の初回セットアップ（`mise install` と `mise exec -- npm.cmd ci`）を済ませてから、Windowsで実行します。
+
+```powershell
+mise run build-win-exe
+```
+
+出力は `src-tauri/target/release/atena-geinin.exe` です。実行ファイルだけを別のフォルダーにコピーして起動できます。起動先にはMicrosoft Edge WebView2 Runtimeが必要です。
+
 ## 機能
 
 - **住所録**: 閲覧・追加・編集・削除。検索は氏名・住所・電話・メモなどが対象で、ひらがな/カタカナ・全角/半角・ハイフンの違いを無視します（空白区切りでAND検索）。グループと未印刷での絞り込みもできます
