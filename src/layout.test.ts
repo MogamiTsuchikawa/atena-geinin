@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fit, matches, problems, recipient, searchText, splitNames, toVertical, zipDigits } from "./layout";
+import { fit, matches, printTransform, problems, recipient, searchText, SHRINK_CORRECTION, splitNames, toVertical, ZIP_LEFT, zipDigits } from "./layout";
 import { emptyContact } from "./types";
 
 test("郵便番号は全角やハイフンを含んでも7桁の数字になる", () => {
@@ -37,4 +37,18 @@ test("検索はかな種別・全半角・ハイフンを無視したAND検索",
   expect(matches(h, "ミホンイチ 9990001")).toBe(true);
   expect(matches(h, "みほん じろう")).toBe(false);
   expect(matches(h, "")).toBe(true);
+});
+
+test("拡大補正は、94%に縮めて中央に置くプリンターの縮小を打ち消す", () => {
+  const [k, x] = printTransform(SHRINK_CORRECTION, 1, 0).match(/[\d.]+/g)!.map(Number);
+  for (const left of ZIP_LEFT) {
+    const page = 50 + k * (left + x - 50);
+    const paper = 50 + 0.94 * (page - 50);
+    expect(Math.abs(paper - (left + 1))).toBeLessThan(0.05);
+  }
+});
+
+test("拡大補正は極端な値を制限する", () => {
+  expect(printTransform(100, 0, 0)).toBe("scale(1) translate(0mm, 0mm)");
+  expect(printTransform(1, 0, 0)).toContain("scale(0.8)");
 });

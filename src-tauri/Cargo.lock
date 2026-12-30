@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "atena-geinin"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "csv",
  "encoding_rs",
@@ -73,6 +73,8 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tempfile",
+ "webview2-com",
+ "windows",
 ]
 
 [[package]]

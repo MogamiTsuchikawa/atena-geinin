@@ -51,6 +51,8 @@ export interface Settings {
   nameScale: number;
   addressScale: number;
   senderScale: number;
+  /** プリンターの縮小を打ち消す拡大率[%]。印刷とPDFだけに効く */
+  printScale: number;
   offsetX: number;
   offsetY: number;
   senderZipX: number;
@@ -61,5 +63,5 @@ export const defaultSettings: Settings = {
   senderName: "", senderJoint: "", senderZip: "", senderAddress1: "", senderAddress2: "", senderTel: "",
   showSender: true, kanjiNumbers: true, printFrames: false,
   fontFamily: "", bold: false, nameScale: 100, addressScale: 100, senderScale: 100,
-  offsetX: 0, offsetY: 0, senderZipX: 0, senderZipY: 0,
+  printScale: 100, offsetX: 0, offsetY: 0, senderZipX: 0, senderZipY: 0,
 };

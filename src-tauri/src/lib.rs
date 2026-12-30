@@ -3,6 +3,8 @@ mod fonts;
 mod jet;
 pub mod model;
 mod print;
+#[cfg(windows)]
+mod print_windows;
 mod store;
 
 use model::Contact;
@@ -81,7 +83,7 @@ fn save_settings(db: State<Db>, json: String) -> Res<()> {
 }
 
 #[tauri::command(async)]
-fn print_postcards(window: WebviewWindow, pdf_path: Option<String>) -> Res<()> {
+fn print_postcards(window: WebviewWindow, pdf_path: Option<String>) -> Res<bool> {
     print::print(&window, pdf_path)
 }
 
