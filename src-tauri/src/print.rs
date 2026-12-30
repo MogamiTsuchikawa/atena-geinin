@@ -65,14 +65,16 @@ pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<bool, S
     rx.recv().map_err(|e| e.to_string())?.map(|()| true)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<bool, String> {
+    crate::print_windows::print(window, pdf_path.as_deref())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<bool, String> {
     if pdf_path.is_some() {
         return Err("PDF保存は印刷ダイアログから行ってください".into());
     }
-    #[cfg(windows)]
-    return crate::print_windows::print(window);
     // 用紙サイズはCSSの@pageに従う
-    #[cfg(not(windows))]
     window.print().map(|()| true).map_err(|e| e.to_string())
 }

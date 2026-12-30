@@ -13,8 +13,8 @@ use webview2_com::{
 use windows::{
     Data::Pdf::{PdfDocument, PdfPage, PdfPageRenderOptions},
     Graphics::Imaging::{
-        BitmapAlphaMode, BitmapDecoder, BitmapEncoder, BitmapPixelFormat, BitmapTransform,
-        ColorManagementMode, ExifOrientationMode,
+        BitmapAlphaMode, BitmapDecoder, BitmapEncoder, BitmapInterpolationMode, BitmapPixelFormat,
+        BitmapTransform, ColorManagementMode, ExifOrientationMode,
     },
     Storage::Streams::{DataWriter, InMemoryRandomAccessStream},
     Win32::{
@@ -54,7 +54,12 @@ fn text(e: windows::core::Error) -> String {
 }
 
 /// 印刷する。利用者がダイアログでキャンセルしたらfalse
-pub fn print(window: &WebviewWindow) -> Res<bool> {
+pub fn print(window: &WebviewWindow, pdf_path: Option<&str>) -> Res<bool> {
+    if let Some(path) = pdf_path {
+        let pdf = webview_pdf(window)?;
+        std::fs::write(path, pdf).map_err(|e| format!("PDFを保存できませんでした: {e}"))?;
+        return Ok(true);
+    }
     // HWNDはスレッドを越えて渡せないので数値で運ぶ
     let owner = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     // ドライバーの画面がCOMの状態を変えうるので、専用のスレッドで開く
@@ -344,12 +349,17 @@ fn render(page: &PdfPage, width: u32, height: u32) -> windows::core::Result<Vec<
     page.RenderWithOptionsToStreamAsync(&stream, &options)?
         .join()?;
     stream.Seek(0)?;
+    // Windowsの表示倍率によって描画結果の画素数が増えるため、GDIに渡す寸法に揃える。
+    let transform = BitmapTransform::new()?;
+    transform.SetScaledWidth(width)?;
+    transform.SetScaledHeight(height)?;
+    transform.SetInterpolationMode(BitmapInterpolationMode::Fant)?;
     let pixels = BitmapDecoder::CreateAsync(&stream)?
         .join()?
         .GetPixelDataTransformedAsync(
             BitmapPixelFormat::Bgra8,
             BitmapAlphaMode::Ignore,
-            &BitmapTransform::new()?,
+            &transform,
             ExifOrientationMode::IgnoreExifOrientation,
             ColorManagementMode::DoNotColorManage,
         )?
@@ -442,7 +452,7 @@ fn draw_page(dc: &Dc, page: &PdfPage) -> Res<()> {
 mod tests {
     use super::*;
 
-    /// はがき大で、左20mm・上30mmの位置に40×50mmの黒い四角があるPDF
+    /// 各ページの左20mm・上30mmに40×50mmの黒い四角がある、はがき大の2ページPDF
     fn sample_pdf() -> Vec<u8> {
         let pt = |mm: f64| mm / INCH * 72.0;
         let content = format!(
@@ -452,15 +462,17 @@ mod tests {
             pt(40.0),
             pt(50.0)
         );
+        let page = format!(
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 {:.3} {:.3}]/Contents 4 0 R/Resources<<>>>>",
+            pt(WIDTH),
+            pt(HEIGHT)
+        );
         let objects = [
             "<</Type/Catalog/Pages 2 0 R>>".to_string(),
-            "<</Type/Pages/Kids[3 0 R]/Count 1>>".to_string(),
-            format!(
-                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 {:.3} {:.3}]/Contents 4 0 R/Resources<<>>>>",
-                pt(WIDTH),
-                pt(HEIGHT)
-            ),
+            "<</Type/Pages/Kids[3 0 R 5 0 R]/Count 2>>".to_string(),
+            page.clone(),
             format!("<</Length {}>>stream\n{content}\nendstream", content.len()),
+            page,
         ];
         let mut pdf = String::from("%PDF-1.4\n");
         let mut offsets = Vec::new();
@@ -469,23 +481,22 @@ mod tests {
             pdf += &format!("{} 0 obj\n{o}\nendobj\n", i + 1);
         }
         let xref = pdf.len();
-        pdf += "xref\n0 5\n0000000000 65535 f \n";
+        pdf += "xref\n0 6\n0000000000 65535 f \n";
         for o in offsets {
             pdf += &format!("{o:010} 00000 n \n");
         }
-        pdf += &format!("trailer<</Size 5/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
+        pdf += &format!("trailer<</Size 6/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
         pdf.into_bytes()
     }
 
-    /// 1ページ目の黒い部分の [左, 上, 右, 下]（mm）
-    fn black_box(pdf: &[u8]) -> [f64; 4] {
+    /// ページの黒い部分の [左, 上, 右, 下]（mm）
+    fn black_box(page: &PdfPage) -> [f64; 4] {
         const PX: f64 = 10.0; // 1mmあたりの画素数
-        let page = open_pdf(pdf).unwrap().GetPage(0).unwrap();
         // SizeはDIP（1/96インチ）
         let size = page.Size().unwrap();
         let w = (size.Width as f64 / 96.0 * INCH * PX).round() as u32;
         let h = (size.Height as f64 / 96.0 * INCH * PX).round() as u32;
-        let pixels = render(&page, w, h).unwrap();
+        let pixels = render(page, w, h).unwrap();
         let (mut l, mut t, mut r, mut b) = (w, h, 0, 0);
         for (i, p) in pixels.chunks(4).enumerate() {
             if p[0] < 128 {
@@ -504,7 +515,8 @@ mod tests {
 
     #[test]
     fn pdf_is_rendered_at_real_size() {
-        assert_real_size(black_box(&sample_pdf()));
+        let pdf = open_pdf(&sample_pdf()).unwrap();
+        assert_real_size(black_box(&pdf.GetPage(0).unwrap()));
     }
 
     /// 紙を使わず「Microsoft Print to PDF」へ出し、縮小や位置ずれがないことを測る。
@@ -529,9 +541,15 @@ mod tests {
         for _ in 0..60 {
             std::thread::sleep(std::time::Duration::from_millis(500));
             if let Ok(pdf) = std::fs::read(&file.0)
-                && open_pdf(&pdf).is_ok()
+                && let Ok(document) = open_pdf(&pdf)
             {
-                return assert_real_size(black_box(&pdf));
+                assert_eq!(document.PageCount().unwrap(), 2);
+                for index in 0..2 {
+                    let bounds = black_box(&document.GetPage(index).unwrap());
+                    println!("{}ページ目の四角の左・上・右・下[mm]: {bounds:?}", index + 1);
+                    assert_real_size(bounds);
+                }
+                return;
             }
         }
         panic!("PDFが出力されませんでした");

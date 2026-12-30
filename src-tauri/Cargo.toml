@@ -1,6 +1,6 @@
 [package]
 name = "atena-geinin"
-version = "1.0.1"
+version = "1.0.2"
 description = "はがき宛名印刷のための住所録アプリ"
 publish = false
 edition = "2024"
