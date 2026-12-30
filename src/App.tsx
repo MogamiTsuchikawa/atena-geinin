@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { ContextMenu } from "./ContextMenu";
 import { Postcard } from "./Postcard";
 import { SettingsScreen } from "./SettingsScreen";
 import { matches, problems, searchText } from "./layout";
@@ -26,6 +27,13 @@ interface Dialog {
   resolve: (yes: boolean) => void;
 }
 
+interface ContactMenu {
+  contact: Contact;
+  trigger: HTMLButtonElement;
+  x: number;
+  y: number;
+}
+
 export default function App() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -40,6 +48,7 @@ export default function App() {
   const [printing, setPrinting] = useState<Contact[]>([]);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [contactMenu, setContactMenu] = useState<ContactMenu | null>(null);
   const settingsLoaded = useRef(false);
 
   const reload = useCallback(async () => {
@@ -108,6 +117,16 @@ export default function App() {
     if (draft && draft.id === c.id) return;
     if (await leaveDraft()) setDraft(c);
   };
+  const openContactMenu = (contact: Contact, row: HTMLLIElement, point?: { x: number; y: number }) => {
+    const trigger = row.querySelector("button");
+    if (!trigger || busy) return;
+    const rect = trigger.getBoundingClientRect();
+    setContactMenu({ contact, trigger, ...(point ?? { x: rect.left, y: rect.bottom }) });
+  };
+  const closeContactMenu = useCallback((restoreFocus = false) => {
+    if (restoreFocus) contactMenu?.trigger.focus({ preventScroll: true });
+    setContactMenu(null);
+  }, [contactMenu]);
   const toggle = (ids: number[], on: boolean) =>
     setChecked((prev) => {
       const next = new Set(prev);
@@ -125,12 +144,12 @@ export default function App() {
       setNotice({ text: "保存しました" });
     });
 
-  const remove = async () => {
-    if (!draft?.id || !(await ask(`「${draft.name || draft.office_name}」を削除しますか？ 元に戻せません。`, "削除する"))) return;
+  const remove = async (contact: Contact) => {
+    if (busy || !(await ask(`「${contact.name || contact.office_name}」を削除しますか？ 元に戻せません。`, "削除する"))) return;
     await run(async () => {
-      await invoke("delete_contacts", { ids: [draft.id] });
-      toggle([draft.id], false);
-      setDraft(null);
+      await invoke("delete_contacts", { ids: [contact.id] });
+      toggle([contact.id], false);
+      setDraft((current) => current?.id === contact.id ? null : current);
       await reload();
       setNotice({ text: "削除しました" });
     });
@@ -244,7 +263,17 @@ export default function App() {
             </label>
             <ul>
               {visible.map((c) => (
-                <li key={c.id} className={draft?.id === c.id ? "selected" : ""}>
+                <li key={c.id} className={draft?.id === c.id ? "selected" : ""}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    const point = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined;
+                    openContactMenu(c, event.currentTarget, point);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+                    event.preventDefault();
+                    openContactMenu(c, event.currentTarget);
+                  }}>
                   <input type="checkbox" aria-label={`${c.name || c.office_name}を印刷対象にする`} checked={checked.has(c.id)} onChange={(e) => toggle([c.id], e.target.checked)} />
                   <button onClick={() => void select(c)}>
                     <strong>{c.name || c.office_name || "（無名）"}</strong>
@@ -264,7 +293,7 @@ export default function App() {
                   <button className="primary" disabled={busy || !dirty}>保存</button>
                   <button type="button" disabled={!dirty} onClick={() => setDraft(original ?? null)}>元に戻す</button>
                   <span className="spacer" />
-                  {draft.id > 0 && <button type="button" className="danger" disabled={busy} onClick={remove}>削除</button>}
+                  {draft.id > 0 && <button type="button" className="danger" disabled={busy} onClick={() => void remove(draft)}>削除</button>}
                 </div>
                 {section("基本", <>
                   {BASIC.map(field)}
@@ -294,6 +323,17 @@ export default function App() {
             <p className="hint">赤い枠は位置の目安です{settings.printFrames ? "（印刷されます）" : "（印刷されません）"}</p>
           </section>
         </main>
+
+        {contactMenu && <ContextMenu x={contactMenu.x} y={contactMenu.y} onClose={closeContactMenu}
+          label={`${contactMenu.contact.name || contactMenu.contact.office_name}の操作`}
+          actions={[
+            { label: "編集", run: () => void select(contactMenu.contact) },
+            {
+              label: checked.has(contactMenu.contact.id) ? "印刷対象から外す" : "印刷対象にする",
+              run: () => toggle([contactMenu.contact.id], !checked.has(contactMenu.contact.id)),
+            },
+            { label: "削除", run: () => void remove(contactMenu.contact), danger: true },
+          ]} />}
 
         {dialog && (
           <div className="backdrop" onKeyDown={(e) => e.key === "Escape" && answer(false)}>
