@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, type ReactNode } from "react";
+import { SHRINK_CORRECTION } from "./layout";
 import type { Settings } from "./types";
 
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
@@ -54,6 +55,9 @@ export function SettingsScreen({ settings, onChange }: { settings: Settings; onC
       </>)}
       {section("印刷", <>
         {check(settings.printFrames, "郵便番号枠も印刷する（枠のない用紙向け）", (printFrames) => set({ printFrames }))}
+        <label><span>印刷の拡大補正 (%)</span><input type="number" step={0.1} min={80} max={120} value={settings.printScale} onChange={(e) => set({ printScale: Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 100 })} /></label>
+        {check(settings.printScale === SHRINK_CORRECTION, `縮んで印刷されるのを補正する（${SHRINK_CORRECTION}%）`, (on) => set({ printScale: on ? SHRINK_CORRECTION : 100 }))}
+        <p className="hint">郵便番号が枠より内側に寄り、下にずれるときに使います。印刷とPDFだけに効き、プレビューは変わりません。印刷ダイアログの倍率は補正前と同じにしてください。</p>
         {number("offsetX", "全体を右へ (mm)")}{number("offsetY", "全体を下へ (mm)")}
         {number("senderZipX", "差出人〒を右へ (mm)")}{number("senderZipY", "差出人〒を下へ (mm)")}
       </>)}

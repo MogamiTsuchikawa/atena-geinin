@@ -5,6 +5,19 @@ export const ZIP_LEFT = [44.3, 51.3, 58.3, 65.9, 72.7, 79.5, 86.3];
 /** 差出人郵便番号枠の左端[mm]（目安。設定で微調整できる） */
 export const SENDER_ZIP_LEFT = [6, 10, 14, 19, 23, 27, 31];
 
+/** 左右3mmの余白に収めるため94%に縮めるプリンター向けの補正[%] */
+export const SHRINK_CORRECTION = 106.4;
+
+/**
+ * 印刷位置の補正。はがきの中央を基準に拡大する。
+ * 先に移動してから拡大するので、縮小後の紙の上ではoffsetがそのまま実寸[mm]になる
+ */
+export function printTransform(scale: number, offsetX: number, offsetY: number): string {
+  // 入力途中の極端な値で印刷が崩れないようにする
+  const k = Math.min(120, Math.max(80, scale)) / 100;
+  return `scale(${k}) translate(${offsetX}mm, ${offsetY}mm)`;
+}
+
 export const zipDigits = (zip: string) => zip.normalize("NFKC").replace(/\D/g, "").slice(0, 7);
 
 const KANJI = "〇一二三四五六七八九";

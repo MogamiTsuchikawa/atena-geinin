@@ -1,4 +1,4 @@
-import { fit, recipient, SENDER_ZIP_LEFT, splitNames, toVertical, ZIP_LEFT, zipDigits, type PersonName } from "./layout";
+import { fit, printTransform, recipient, SENDER_ZIP_LEFT, splitNames, toVertical, ZIP_LEFT, zipDigits, type PersonName } from "./layout";
 import type { Contact, Settings } from "./types";
 
 // 縦書きブロックの幅はWebKitの自動計算では不足するため、列数から明示する
@@ -54,7 +54,7 @@ export function Postcard({ contact, settings: s, preview = false }: { contact: C
   };
   return (
     <div className="postcard" lang="ja" style={font}>
-      <div className="layer" style={{ left: mm(s.offsetX), top: mm(s.offsetY) }}>
+      <div className="layer" style={{ transform: printTransform(preview ? 100 : s.printScale, s.offsetX, s.offsetY) }}>
         {ZIP_LEFT.map((x, i) => (
           <div key={i} className={`zip ${frames ? "framed" : ""}`} style={{ left: mm(x) }}>{r.zip[i]}</div>
         ))}
