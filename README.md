@@ -1,5 +1,7 @@
 # 宛名芸人（atena-geinin）
 
+![宛名芸人のアイコンと、サンプルの住所録・はがき宛名プレビュー](docs/images/atena-geinin.png)
+
 はがき・年賀状の宛名印刷のための住所録アプリです。Tauri 2（Rust）+ React / TypeScript製で、データはこのコンピューターの中だけに保存します。
 
 ## 起動方法
@@ -91,6 +93,7 @@ Windows: `%APPDATA%\jp.atena-geinin.desktop\atena.sqlite3`
 | --- | --- |
 | `src/layout.ts`, `src/Postcard.tsx` | 宛名面の組版 |
 | `src/App.tsx`, `src/SettingsScreen.tsx` | 住所録画面と設定画面 |
+| `src-tauri/app-icon.png`, `src-tauri/icons/` | アプリアイコンの原本とTauri用の各形式 |
 | `src-tauri/src/jet.rs` | Jet DBの復号と読み取り |
 | `src-tauri/src/model.rs` | 住所録の項目と、宛名職人・CSVの列の対応 |
 | `src-tauri/src/fonts.rs` | 日本語フォントの一覧 |
