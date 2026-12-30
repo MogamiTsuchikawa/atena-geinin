@@ -1,4 +1,5 @@
 import type { Contact } from "./types";
+import { honorific, splitJointField, toStored } from "./contacts";
 
 /** はがき（100×148mm）の宛先郵便番号枠の左端[mm]。右端は92mm */
 export const ZIP_LEFT = [44.3, 51.3, 58.3, 65.9, 72.7, 79.5, 86.3];
@@ -49,7 +50,7 @@ const splitName = (full: string): PersonName => {
 /** 主たる氏名と連名。連名が名だけなら姓は空にし、主氏名の名の位置に揃える */
 export function splitNames(name: string, joint: string): PersonName[] {
   const main = splitName(name);
-  const others = joint.split(/[\n、,，]/).map((s) => s.trim()).filter(Boolean).map(splitName);
+  const others = splitJointField(joint).map(splitName);
   return [main, ...others].filter((n) => n.given);
 }
 
@@ -62,8 +63,9 @@ export function recipient(c: Contact) {
     zip: zipDigits(office ? c.office_zip : c.home_zip),
     address: address.filter((s) => s.trim()),
     company: office ? c.office_name.trim() : "",
-    names: splitNames(c.name, c.joint_name),
-    title: c.title.trim() || (c.name.trim() ? "様" : "御中"),
+    names: [c, ...c.joints].filter((person) => person.name.trim())
+      .map((person) => ({ ...splitName(person.name), title: honorific(person) })),
+    title: honorific(c),
   };
 }
 
@@ -84,7 +86,7 @@ export const fold = (s: string) =>
     .replace(/[\s\-‐‑–—―−]/g, "");
 
 export const searchText = (c: Contact) =>
-  Object.entries(c)
+  Object.entries(toStored(c))
     .filter(([k, v]) => typeof v === "string" && k !== "address_kind" && k !== "printed_at")
     .map(([, v]) => fold(v as string)).join("\n");
 

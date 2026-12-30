@@ -65,6 +65,8 @@ mod tests {
     #[test]
     fn roundtrip_with_bom_quotes_and_extra() {
         let mut c = Contact { name: "見本 一郎".into(), title: "様".into(), ..Default::default() };
+        c.joint_name = "花子、次郎".into();
+        c.joint_titles = "先生、様".into();
         c.home_zip = "0010001".into();
         c.home_address1 = "架空県,見本市\"1-2\"".into();
         c.memo1 = "改行\nあり".into();

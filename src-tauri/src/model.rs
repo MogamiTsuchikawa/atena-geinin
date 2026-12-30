@@ -33,6 +33,7 @@ contact_fields! {
     name, "Name", "氏名", ["名前", "お名前", "宛名"];
     title, "Title", "敬称", [];
     joint_name, "JointName", "連名", ["連名1"];
+    joint_titles, "JointTitles", "連名敬称", ["連名の敬称"];
     home_zip, "HomeZIP", "自宅郵便番号", ["郵便番号", "〒", "自宅〒", "郵便番号(自宅)", "郵便番号（自宅）"];
     home_address1, "HomeAddress1", "自宅住所1", ["住所1", "住所", "自宅住所"];
     home_address2, "HomeAddress2", "自宅住所2", ["住所2"];

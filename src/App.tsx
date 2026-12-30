@@ -3,22 +3,23 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ContextMenu } from "./ContextMenu";
+import { fromStored, toStored, type StoredContact } from "./contacts";
+import { RecipientFields } from "./RecipientFields";
 import { Postcard } from "./Postcard";
 import { SettingsScreen } from "./SettingsScreen";
 import { matches, problems, searchText } from "./layout";
 import { findPostalAddress } from "./postalAddress";
 import { defaultSettings, emptyContact, type Contact, type Settings } from "./types";
 
-type TextKey = Exclude<keyof Contact, "id" | "extra" | "address_kind" | "printed_at">;
+type TextKey = Exclude<keyof Contact, "id" | "extra" | "joints" | "address_kind" | "printed_at">;
 
-const BASIC: [TextKey, string][] = [["name", "氏名"], ["furigana", "ふりがな"], ["title", "敬称"], ["joint_name", "連名（、区切り）"], ["group_name", "グループ"]];
 const HOME: [TextKey, string][] = [["home_zip", "郵便番号"], ["home_address1", "住所1"], ["home_address2", "住所2"], ["home_address3", "住所3"], ["home_tel", "電話番号"], ["home_email", "メール"]];
 const OFFICE: [TextKey, string][] = [["office_name", "会社名"], ["office_zip", "郵便番号"], ["office_address1", "住所1"], ["office_address2", "住所2"], ["office_address3", "住所3"]];
 const MEMO: [TextKey, string][] = [["memo1", "メモ1"], ["memo2", "メモ2"], ["memo3", "メモ3"], ["memo4", "メモ4"], ["memo5", "メモ5"]];
 
 /** 住所録が空でも設定の効果を見られるようにする見本 */
 const sample: Contact = {
-  ...emptyContact(), name: "見本 太郎", joint_name: "花子", home_zip: "9990001",
+  ...emptyContact(), name: "見本 太郎", joints: [{ name: "花子", title: "様" }], home_zip: "9990001",
   home_address1: "架空県見本市中央区一番町", home_address2: "1-23-405",
 };
 
@@ -53,7 +54,7 @@ export default function App() {
   const settingsLoaded = useRef(false);
 
   const reload = useCallback(async () => {
-    const list = await invoke<Contact[]>("list_contacts");
+    const list = (await invoke<StoredContact[]>("list_contacts")).map(fromStored);
     setContacts(list);
     return list;
   }, []);
@@ -139,7 +140,7 @@ export default function App() {
     run(async () => {
       if (!draft) return;
       if (!draft.name.trim() && !draft.office_name.trim()) throw "氏名または会社名を入力してください";
-      const id = await invoke<number>("save_contact", { contact: draft });
+      const id = await invoke<number>("save_contact", { contact: toStored(draft) });
       const list = await reload();
       setDraft(list.find((c) => c.id === id) ?? null);
       setNotice({ text: "保存しました" });
@@ -331,7 +332,9 @@ export default function App() {
                   {draft.id > 0 && <button type="button" className="danger" disabled={busy} onClick={() => void remove(draft)}>削除</button>}
                 </div>
                 {section("基本", <>
-                  {BASIC.map(field)}
+                  <RecipientFields contact={draft} onChange={setDraft} />
+                  {field(["furigana", "ふりがな"])}
+                  {field(["group_name", "グループ"])}
                   <div className="row"><span>宛先</span>
                     {(["home", "office"] as const).map((k) => (
                       <label key={k} className="check"><input type="radio" name="kind" checked={draft.address_kind === k} onChange={() => setDraft({ ...draft, address_kind: k })} />{k === "home" ? "自宅" : "会社"}</label>

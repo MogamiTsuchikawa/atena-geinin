@@ -5,13 +5,15 @@ import type { Contact, Settings } from "./types";
 const mm = (n: number) => `${n}mm`;
 
 /** 氏名の列。姓・名・敬称の位置を全員で揃える */
-function Names({ names, title, size, length }: { names: PersonName[]; title: string; size: number; length: number }) {
+function Names({ names, size, length }: { names: (PersonName & { title?: string })[]; size: number; length: number }) {
   const len = (s: string) => [...s].length;
-  const v = names.map((n) => ({ family: toVertical(n.family, false), given: toVertical(n.given, false) }));
+  const v = names.map((n) => ({
+    family: toVertical(n.family, false), given: toVertical(n.given, false), title: toVertical(n.title ?? "", false),
+  }));
   const family = Math.max(...v.map((n) => len(n.family)));
   const given = Math.max(...v.map((n) => len(n.given)));
-  const honorific = toVertical(title, false);
-  const total = family + given + (honorific ? len(honorific) + 0.6 : 0) + (family ? 0.5 : 0);
+  const title = Math.max(...v.map((n) => len(n.title)));
+  const total = family + given + (title ? title + 0.6 : 0) + (family ? 0.5 : 0);
   const em = Math.min(size, length / total);
   return (
     <div className="names" style={{ fontSize: mm(em), width: `${v.length * 1.35}em` }}>
@@ -19,7 +21,7 @@ function Names({ names, title, size, length }: { names: PersonName[]; title: str
         <div key={i} className="person">
           {family > 0 && <span style={{ height: `${family}em`, marginBottom: "0.5em" }}>{n.family}</span>}
           <span style={{ height: `${given}em` }}>{n.given}</span>
-          {honorific && <span style={{ marginTop: "0.6em" }}>{honorific}</span>}
+          {n.title && <span style={{ marginTop: "0.6em" }}>{n.title}</span>}
         </div>
       ))}
     </div>
@@ -63,13 +65,13 @@ export function Postcard({ contact, settings: s, preview = false }: { contact: C
         )}
         <div className="recipient">
           {company && <div className="company" style={{ fontSize: mm(fit(company, 5 * nameSize, 88)) }}>{company}{!r.names.length && `　${toVertical(r.title, false)}`}</div>}
-          {r.names.length > 0 && <Names names={r.names} title={r.title} size={(r.names.length > 3 ? 6.5 : 8.5) * nameSize} length={88} />}
+          {r.names.length > 0 && <Names names={r.names} size={(r.names.length > 3 ? 6.5 : 8.5) * nameSize} length={88} />}
         </div>
         {s.showSender && (
           <>
             <div className="sender">
               {senderAddress.length > 0 && <Lines lines={senderAddress} size={3.2 * senderSize} length={62} />}
-              {senderNames.length > 0 && <Names names={senderNames} title="" size={4.4 * senderSize} length={45} />}
+              {senderNames.length > 0 && <Names names={senderNames} size={4.4 * senderSize} length={45} />}
             </div>
             {s.senderTel && <div className="sender-tel">{s.senderTel}</div>}
           </>
