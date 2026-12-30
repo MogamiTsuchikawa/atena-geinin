@@ -1,10 +1,13 @@
 {
   "name": "atena-geinin",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
+    "postal-data": "node scripts/prepare-postal-data.mjs",
+    "predev": "npm run postal-data",
     "dev": "vite",
+    "prebuild": "npm run postal-data",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
@@ -13,6 +16,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "fflate": "0.8.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -21,6 +25,7 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "csv-parse": "7.0.3",
     "typescript": "~6.0.3",
     "vite": "^8.0.16",
     "vitest": "^5.1.2"
