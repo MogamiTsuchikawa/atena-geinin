@@ -188,7 +188,10 @@ export default function App() {
       flushSync(() => setPrinting(targets));
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 100));
-      await invoke("print_postcards", { pdfPath });
+      if (!(await invoke<boolean>("print_postcards", { pdfPath }))) {
+        setNotice({ text: "印刷をキャンセルしました" });
+        return;
+      }
       setSent(targets.map((c) => c.id));
     });
   };

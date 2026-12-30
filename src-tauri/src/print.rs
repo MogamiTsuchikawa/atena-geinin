@@ -1,11 +1,13 @@
 //! はがきサイズでの印刷。
 //! WKWebViewの標準の印刷は用紙が既定（A4等）になるため、macOSでは
 //! 用紙100×148mm・余白0を指定したNSPrintOperationを自前で作る。
+//! Windowsはprint_windows.rs。
+//! 戻り値は、利用者がキャンセルしたと分かったときだけfalse。
 
 use tauri::WebviewWindow;
 
 #[cfg(target_os = "macos")]
-pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<(), String> {
+pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<bool, String> {
     use objc2::{MainThreadMarker, runtime::ProtocolObject};
     use objc2_app_kit::{
         NSPrintInfo, NSPrintJobSavingURL, NSPrintSaveJob, NSPrintingPaginationMode, NSWindow,
@@ -60,14 +62,17 @@ pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<(), Str
             let _ = tx.send(result);
         })
         .map_err(|e| e.to_string())?;
-    rx.recv().map_err(|e| e.to_string())?
+    rx.recv().map_err(|e| e.to_string())?.map(|()| true)
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<(), String> {
+pub fn print(window: &WebviewWindow, pdf_path: Option<String>) -> Result<bool, String> {
     if pdf_path.is_some() {
         return Err("PDF保存は印刷ダイアログから行ってください".into());
     }
+    #[cfg(windows)]
+    return crate::print_windows::print(window);
     // 用紙サイズはCSSの@pageに従う
-    window.print().map_err(|e| e.to_string())
+    #[cfg(not(windows))]
+    window.print().map(|()| true).map_err(|e| e.to_string())
 }

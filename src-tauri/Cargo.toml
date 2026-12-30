@@ -34,6 +34,23 @@ objc2-foundation = "0.3"
 objc2-app-kit = { version = "0.3", features = ["NSFont", "NSFontDescriptor", "NSFontManager", "NSPrintInfo", "NSPrintOperation", "NSPrintPanel", "NSWindow", "NSView", "NSResponder", "NSGraphics"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "objc2-app-kit"] }
 
+[target.'cfg(windows)'.dependencies]
+# Tauriが使う版に合わせる（WebView2の型を共有するため）
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Data_Pdf",
+    "Foundation",
+    "Graphics_Imaging",
+    "Storage_Streams",
+    "UI",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+    "Win32_Storage_Xps",
+    "Win32_System_Memory",
+    "Win32_UI_Controls_Dialogs",
+] }
+
 [profile.release]
 codegen-units = 1
 lto = true
