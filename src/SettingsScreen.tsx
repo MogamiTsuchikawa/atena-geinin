@@ -6,7 +6,11 @@ import type { Settings } from "./types";
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
 interface Font { family: string; label: string }
 
-export function SettingsScreen({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+export function SettingsScreen({ settings, onChange, onSenderZipChange }: {
+  settings: Settings;
+  onChange: (s: Settings) => void;
+  onSenderZipChange: (zip: string) => void;
+}) {
   const [fonts, setFonts] = useState<Font[]>([]);
   const [fontError, setFontError] = useState(false);
   useEffect(() => {
@@ -37,7 +41,8 @@ export function SettingsScreen({ settings, onChange }: { settings: Settings; onC
     <div className="settings">
       {section("差出人", <>
         {check(!settings.showSender, "差出人を空欄にする", (on) => set({ showSender: !on }))}
-        {text("senderName", "氏名")}{text("senderJoint", "連名（、区切り）")}{text("senderZip", "郵便番号")}
+        {text("senderName", "氏名")}{text("senderJoint", "連名（、区切り）")}
+        <label><span>郵便番号</span><input inputMode="numeric" value={settings.senderZip} onChange={(e) => onSenderZipChange(e.target.value)} /></label>
         {text("senderAddress1", "住所1")}{text("senderAddress2", "住所2")}{text("senderTel", "電話番号")}
       </>)}
       {section("文字", <>

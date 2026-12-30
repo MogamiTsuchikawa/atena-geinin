@@ -6,6 +6,7 @@ import { ContextMenu } from "./ContextMenu";
 import { Postcard } from "./Postcard";
 import { SettingsScreen } from "./SettingsScreen";
 import { matches, problems, searchText } from "./layout";
+import { findPostalAddress } from "./postalAddress";
 import { defaultSettings, emptyContact, type Contact, type Settings } from "./types";
 
 type TextKey = Exclude<keyof Contact, "id" | "extra" | "address_kind" | "printed_at">;
@@ -206,11 +207,42 @@ export default function App() {
       setNotice({ text: `${ids.length}件を${printed ? "印刷済み" : "未印刷"}にしました` });
     });
 
+  const postalLookupError = () => setNotice({ text: "郵便番号データを読み込めませんでした", error: true });
+
+  const changeContactZip = (contact: Contact, kind: Contact["address_kind"], zip: string) => {
+    const zipKey = `${kind}_zip` as const;
+    const addressKey = `${kind}_address1` as const;
+    const addressIsEmpty = (c: Contact) =>
+      [c[addressKey], c[`${kind}_address2`], c[`${kind}_address3`]].every((line) => !line.trim());
+    setDraft({ ...contact, [zipKey]: zip });
+    if (!addressIsEmpty(contact)) return;
+    void findPostalAddress(zip).then((address) => {
+      if (!address) return;
+      setDraft((current) => current?.id === contact.id && current[zipKey] === zip && addressIsEmpty(current)
+        ? { ...current, [addressKey]: address }
+        : current);
+    }, postalLookupError);
+  };
+
+  const changeSenderZip = (zip: string) => {
+    const addressIsEmpty = (s: Settings) => !s.senderAddress1.trim() && !s.senderAddress2.trim();
+    setSettings((current) => ({ ...current, senderZip: zip }));
+    if (!addressIsEmpty(settings)) return;
+    void findPostalAddress(zip).then((address) => {
+      if (!address) return;
+      setSettings((current) => current.senderZip === zip && addressIsEmpty(current)
+        ? { ...current, senderAddress1: address }
+        : current);
+    }, postalLookupError);
+  };
+
   const field = ([key, label]: [TextKey, string]) => (
     <label key={key}>
       <span>{label}</span>
       {key.startsWith("memo")
         ? <textarea rows={1} value={draft![key]} onChange={(e) => setDraft({ ...draft!, [key]: e.target.value })} />
+        : key === "home_zip" || key === "office_zip"
+        ? <input inputMode="numeric" value={draft![key]} onChange={(e) => changeContactZip(draft!, key === "home_zip" ? "home" : "office", e.target.value)} />
         : <input value={draft![key]} onChange={(e) => setDraft({ ...draft!, [key]: e.target.value })} />}
     </label>
   );
@@ -250,7 +282,7 @@ export default function App() {
         )}
 
         <main className={showSettings ? "settings-view" : ""}>
-          {showSettings ? <section><SettingsScreen settings={settings} onChange={setSettings} /></section> : <>
+          {showSettings ? <section><SettingsScreen settings={settings} onChange={setSettings} onSenderZipChange={changeSenderZip} /></section> : <>
           <section className="list">
             <div className="filters">
               <input type="search" aria-label="検索" placeholder="氏名・住所・電話・メモで検索" value={query} onChange={(e) => setQuery(e.target.value)} />
