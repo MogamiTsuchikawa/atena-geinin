@@ -1,6 +1,10 @@
 .postcard { --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
+@media screen {
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  main > section, .list ul { overscroll-behavior: none; }
+}
 body { font: 13px/1.5 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; color: #24211d; background: #f4f2ee; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { padding: 4px 12px; border: 1px solid #bdb6aa; border-radius: 6px; background: #fff; white-space: nowrap; }

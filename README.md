@@ -22,6 +22,33 @@ mise exec -- npm test
 cd src-tauri && mise exec -- cargo test
 ```
 
+### Windows（PowerShell）
+
+[TauriのWindows向け要件](https://v2.tauri.app/start/prerequisites/#windows)に沿って、Visual Studio Build Toolsの「C++によるデスクトップ開発」（MSVC、Windows SDK）とMicrosoft Edge WebView2 Runtimeを用意してください。Node.jsとRustは `mise.toml` の指定に従います。
+
+リポジトリのルートで実行します。
+
+```powershell
+mise trust
+mise install
+mise exec -- npm.cmd ci
+mise exec -- npm.cmd test
+mise exec -- npm.cmd run build
+mise exec -- cargo test --locked --manifest-path src-tauri/Cargo.toml
+mise exec -- npm.cmd run tauri -- build --debug --no-bundle
+```
+
+本番の住所録を使わずに起動するには、検証用のPowerShellで `ATENA_DB` を指定します。
+
+```powershell
+$env:ATENA_DB = Join-Path $env:TEMP "atena-geinin-$([guid]::NewGuid()).sqlite3"
+& .\src-tauri\target\debug\atena-geinin.exe
+```
+
+開発起動は `mise exec -- npm.cmd run tauri -- dev` です。上のデバッグビルドからNSISインストーラーを生成するには `mise exec -- npm.cmd run tauri -- bundle --debug --bundles nsis --no-sign --no-binary-patching` を実行します。出力先は `src-tauri/target/debug/bundle/nsis/` です。
+
+Windows 11 x64で、架空データによる住所録の追加・編集・削除・検索と再起動後のデータ保持、CSV入出力、縦書きのプレビュー、印刷ダイアログの表示を確認しました。インストーラーは生成のみで、インストールと実際のはがきへの印刷は未確認です。
+
 ## 機能
 
 - **住所録**: 閲覧・追加・編集・削除。検索は氏名・住所・電話・メモなどが対象で、ひらがな/カタカナ・全角/半角・ハイフンの違いを無視します（空白区切りでAND検索）。グループと未印刷での絞り込みもできます
@@ -42,6 +69,8 @@ cd src-tauri && mise exec -- cargo test
 
 macOS: `~/Library/Application Support/jp.atena-geinin.desktop/atena.sqlite3`
 
+Windows: `%APPDATA%\jp.atena-geinin.desktop\atena.sqlite3`
+
 暗号化はしていません。外部への通信機能はなく、画面側もCSPで外部接続を禁止しています。環境変数 `ATENA_DB` に別のパスを指定すると、本番の住所録に触れずに動作確認できます。
 
 ## 未実装・制限
@@ -50,7 +79,8 @@ macOS: `~/Library/Application Support/jp.atena-geinin.desktop/atena.sqlite3`
 - 対応するJetはバージョン4形式のみ。それ以外はエラーを表示します
 - 宛名職人の外字、画像、レイアウト、差出人情報は取り込みません
 - 印刷をキャンセルしたかどうかは自動判定しません（印刷済みの印は手動）
-- PDF保存はmacOSのみ。LinuxはCI（GitHub Actions）でテストとビルドだけを確認しており、画面や印刷の動作は未確認です。Windowsは未確認です
+- アプリ内の「PDF保存」と日本語フォントの一覧取得はmacOSのみ。Windowsでは、PDFに出力する場合は「印刷」からPDF対応の出力先を選びます
+- LinuxはCI（GitHub Actions）でテストとビルドだけを確認しており、画面や印刷の動作は未確認です
 - 裏面（文面）のデザイン、レイアウトの自由な変更、横書き、郵便番号からの住所検索、送受履歴の編集はありません
 - 配布用の署名・公証はしていません
 
